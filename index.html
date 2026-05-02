@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Princesa Estrella 🩺</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Lato:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #f5f0eb 0%, #ede6f0 50%, #f0ebe6 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Lato', sans-serif;
+    overflow-x: hidden;
+  }
+
+  .screen { display: none; width: 100%; min-height: 100vh; align-items: center; justify-content: center; flex-direction: column; }
+  .screen.active { display: flex; }
+
+  /* ENVELOPE */
+  .hint {
+    font-family: 'DM Serif Display', serif;
+    
+    font-size: 18px;
+    color: #b89fc2;
+    margin-bottom: 32px;
+    animation: fadeIn 1.5s ease;
+    text-align: center;
+  }
+
+  .envelope-wrapper {
+    cursor: pointer;
+    animation: fadeIn 1s ease 0.3s both;
+    transition: transform 0.2s ease;
+  }
+  .envelope-wrapper:hover { transform: scale(1.04); }
+  .envelope-wrapper:hover .envelope-body { box-shadow: 0 20px 60px rgba(180,150,200,0.35); }
+
+  .envelope-body {
+    width: 320px;
+    height: 210px;
+    background: #f9f3f7;
+    border: 1.5px solid #d9c8e0;
+    border-radius: 4px;
+    position: relative;
+    box-shadow: 0 10px 40px rgba(180,150,200,0.2);
+    transition: box-shadow 0.3s ease;
+    overflow: visible;
+  }
+
+  .flap {
+    position: absolute;
+    top: 0; left: 0;
+    width: 0; height: 0;
+    border-left: 160px solid transparent;
+    border-right: 160px solid transparent;
+    border-top: 110px solid #e8d9f0;
+    transform-origin: top center;
+    transition: transform 0.8s cubic-bezier(0.4,0,0.2,1);
+    z-index: 2;
+  }
+  .flap.open { transform: rotateX(180deg); }
+
+  .flap-left {
+    position: absolute;
+    bottom: 0; left: 0;
+    width: 0; height: 0;
+    border-bottom: 105px solid #ecdff5;
+    border-right: 160px solid transparent;
+  }
+  .flap-right {
+    position: absolute;
+    bottom: 0; right: 0;
+    width: 0; height: 0;
+    border-bottom: 105px solid #ecdff5;
+    border-left: 160px solid transparent;
+  }
+
+  .seal {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 36px; height: 36px;
+    background: #c49bd3;
+    border-radius: 50%;
+    z-index: 3;
+    display: flex; align-items: center; justify-content: center;
+    transition: opacity 0.3s ease;
+  }
+  .seal::before { content: '♡'; color: white; font-size: 18px; line-height: 1; }
+  .seal.hide { opacity: 0; }
+
+  /* PUZZLE */
+  #puzzle-screen { padding: 40px 20px; }
+
+  .puzzle-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    color: #8a6a9a;
+    margin-bottom: 24px;
+    
+    animation: fadeIn 0.8s ease;
+    text-align: center;
+  }
+
+  .puzzle-container {
+    position: relative;
+    width: 330px;
+    height: 330px;
+    border: 2px solid #d9c8e0;
+    border-radius: 6px;
+    background: #e8d9f0;
+    box-shadow: 0 8px 32px rgba(180,150,200,0.2);
+    animation: fadeIn 0.8s ease 0.2s both;
+  }
+
+  .puzzle-piece {
+    position: absolute;
+    width: 110px;
+    height: 110px;
+    cursor: grab;
+    border: 1.5px solid rgba(255,255,255,0.6);
+    overflow: hidden;
+    user-select: none;
+    transition: box-shadow 0.2s ease;
+    border-radius: 2px;
+  }
+  .puzzle-piece:hover { z-index: 10; box-shadow: 0 4px 16px rgba(0,0,0,0.18); }
+  .puzzle-piece.dragging { cursor: grabbing; z-index: 100; box-shadow: 0 8px 24px rgba(0,0,0,0.25); opacity: 0.9; }
+  .puzzle-piece.correct { cursor: default; border-color: rgba(180,140,210,0.8); }
+
+  .puzzle-piece img {
+    position: absolute;
+    width: 330px;
+    height: 330px;
+    pointer-events: none;
+  }
+
+  /* SUCCESS */
+  #success-screen { padding: 40px 20px; text-align: center; }
+
+  .success-img {
+    width: 240px;
+    height: 240px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 4px solid #d9c8e0;
+    box-shadow: 0 8px 32px rgba(180,150,200,0.3);
+    animation: popIn 0.6s cubic-bezier(0.34,1.56,0.64,1);
+    margin-bottom: 28px;
+  }
+
+  .message-text {
+    font-family: 'DM Serif Display', serif;
+    font-size: 24px;
+    color: #7a5a8a;
+    line-height: 1.5;
+    max-width: 340px;
+    margin: 0 auto 36px;
+    animation: fadeIn 0.8s ease 0.4s both;
+    
+  }
+
+  .buttons { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; animation: fadeIn 0.8s ease 0.8s both; }
+
+  .btn {
+    padding: 14px 28px;
+    border-radius: 50px;
+    border: none;
+    font-family: 'Lato', sans-serif;
+    font-size: 15px;
+    cursor: pointer;
+    font-weight: 400;
+    transition: transform 0.15s ease, box-shadow 0.2s ease;
+  }
+  .btn:hover { transform: translateY(-2px); }
+  .btn:active { transform: scale(0.97); }
+
+  .btn-yes {
+    background: linear-gradient(135deg, #c49bd3, #a87cc0);
+    color: white;
+    box-shadow: 0 4px 20px rgba(180,130,210,0.4);
+    letter-spacing: 0.5px;
+  }
+  .btn-maybe {
+    background: #f5f0eb;
+    color: #9a7aaa;
+    border: 1.5px solid #d9c8e0;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+
+  /* YES */
+  #yes-screen { text-align: center; padding: 40px 20px; }
+
+  .hearts-animation {
+    font-size: 48px;
+    animation: heartBeat 0.8s ease infinite alternate;
+    margin-bottom: 24px;
+    display: block;
+  }
+  .yes-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 32px;
+    color: #7a5a8a;
+    margin-bottom: 16px;
+    animation: popIn 0.6s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .yes-sub {
+    font-family: 'DM Serif Display', serif;
+    
+    font-size: 18px;
+    color: #b89fc2;
+    line-height: 1.6;
+    max-width: 300px;
+    margin: 0 auto;
+    animation: fadeIn 0.8s ease 0.4s both;
+  }
+
+  /* MAYBE */
+  #maybe-screen { text-align: center; padding: 40px 20px; }
+
+  .maybe-emoji { font-size: 56px; margin-bottom: 20px; display: block; animation: wobble 0.6s ease; }
+  .maybe-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 28px;
+    color: #7a5a8a;
+    margin-bottom: 12px;
+  }
+  .maybe-text {
+    font-family: 'Lato', sans-serif;
+    color: #9a7aaa;
+    font-size: 15px;
+    line-height: 1.7;
+    max-width: 300px;
+    margin: 0 auto 28px;
+  }
+  .btn-retry {
+    background: #f5f0eb;
+    color: #9a7aaa;
+    border: 1.5px solid #d9c8e0;
+    padding: 12px 28px;
+    border-radius: 50px;
+    font-family: 'Lato', sans-serif;
+    font-size: 14px;
+    cursor: pointer;
+    transition: transform 0.15s ease;
+  }
+  .btn-retry:hover { transform: translateY(-2px); }
+
+  /* ANIMATIONS */
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes popIn { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @keyframes heartBeat { from { transform: scale(1); } to { transform: scale(1.15); } }
+  @keyframes wobble {
+    0% { transform: rotate(0deg); }
+    25% { transform: rotate(-10deg); }
+    50% { transform: rotate(10deg); }
+    75% { transform: rotate(-5deg); }
+    100% { transform: rotate(0deg); }
+  }
+
+  .floating-hearts {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    pointer-events: none;
+    z-index: 999;
+    overflow: hidden;
+  }
+  .heart-particle {
+    position: absolute;
+    font-size: 24px;
+    animation: floatUp 2s ease-out forwards;
+    opacity: 0;
+  }
+  @keyframes floatUp {
+    0% { transform: translateY(0) scale(0.5); opacity: 1; }
+    100% { transform: translateY(-300px) scale(1); opacity: 0; }
+  }
+
+  .puzzle-progress {
+    font-family: 'Lato', sans-serif;
+    font-size: 13px;
+    color: #b89fc2;
+    margin-top: 14px;
+    font-weight: 300;
+    letter-spacing: 0.5px;
+    animation: fadeIn 0.8s ease;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<div class="floating-hearts" id="hearts-container"></div>
+
+<!-- PANTALLA 1: SOBRE -->
+<div class="screen active" id="envelope-screen">
+  <p class="hint">Tengo algo que decirte, espero que te guste esta forma ✉</p>
+  <div class="envelope-wrapper" id="envelope-btn" onclick="openEnvelope()">
+    <div class="envelope-body" id="envelope-body">
+      <div class="flap-left"></div>
+      <div class="flap-right"></div>
+      <div class="flap" id="flap"></div>
+      <div class="seal" id="seal"></div>
+    </div>
+  </div>
+  <p style="font-size:13px;color:#c2a8d0;margin-top:20px;font-style:italic;letter-spacing:0.5px;">Haz clic para abrir</p>
+</div>
+
+<!-- PANTALLA 2: ROMPECABEZAS -->
+<div class="screen" id="puzzle-screen">
+  <p class="puzzle-title">Algo está desordenado... ¿puedes arreglarlo? 🧩</p>
+  <div class="puzzle-container" id="puzzle-container"></div>
+  <p class="puzzle-progress" id="progress-text">0 de 9 piezas colocadas</p>
+</div>
+
+<!-- PANTALLA 3: PREGUNTA -->
+<div class="screen" id="success-screen">
+  <!--
+    ============================================================
+    CAMBIA ESTA LÍNEA con la URL de tu foto real:
+    src="URL_DE_TU_FOTO_AQUI"
+    Puedes subir la foto a Google Fotos, Imgur u otro servicio
+    y pegar aquí el enlace directo a la imagen.
+    ============================================================
+  -->
+  <img src="https://lh3.googleusercontent.com/pw/AP1GczN-2t7n2nUM_RXmYwhgYcYLpiDYGH4TIsR59Gzyts4KZ7vYSXzfNGFXtiHI3OUZpwXNq2jo19suEI8bkOycHcTWNtmhBMZsQFxeV3XT8Fyj5vTG_nw=w330-h330-no" class="success-img" id="final-photo" alt="Foto de ustedes">
+  <p class="message-text">"Tú me completas... ¿Te gustaría tener una cita conmigo mañana?"</p>
+  <div class="buttons">
+    <button class="btn btn-yes" onclick="showYes()">💜 Sí, acepto</button>
+    <button class="btn btn-maybe" onclick="showMaybe()">Necesito pensarlo...</button>
+  </div>
+</div>
+
+<!-- PANTALLA 4: SÍ -->
+<div class="screen" id="yes-screen">
+  <img src="https://lh3.googleusercontent.com/pw/AP1GczN4m2WP832yGgN8gfG-5EAJP43xkRwYbr2s-Va17CvMw8KwZPanVKFDtvqJstn9KvLLbh92ZK3Df6hOxsro34u8gEE4S2DRWLZhIGSEx-h_3laRVnA=s280-no" style="width:200px;height:200px;object-fit:cover;border-radius:20px;box-shadow:0 8px 32px rgba(180,150,200,0.3);margin-bottom:24px;animation:popIn 0.6s cubic-bezier(0.34,1.56,0.64,1);" alt="sticker sí">
+  <h2 class="yes-title">Lo sabía 🤍</h2>
+  <p class="yes-sub">Paso por ti mañana</p>
+  <p class="yes-sub" style="margin-top:12px;">Te quiero mucho mucho Estrella 🌸</p>
+  <button class="btn-retry" style="margin-top:28px;" onclick="showSuccess()">← Volver</button>
+</div>
+
+<!-- PANTALLA 5: NECESITO PENSARLO -->
+<div class="screen" id="maybe-screen">
+  <img src="https://lh3.googleusercontent.com/pw/AP1GczMZ40DoEp_cavRrUp0sDazgs4lMpOqpiuP3mT3_PFusEdAIWoBFugfGLJtjVX6kQgGfB9iE_ua8ustKsaB4Ei-EeyCTJNYrF0hK2SXlc5DF3SpRiM8=s280-no" style="width:200px;height:200px;object-fit:cover;border-radius:20px;box-shadow:0 8px 32px rgba(180,150,200,0.3);margin-bottom:24px;animation:wobble 0.6s ease;" alt="sticker pensarlo">
+  <h2 class="maybe-title">No puedes decir que no 😤</h2>
+  <p class="maybe-text">Toqué madera para que no me puedas decir que no!!</p>
+  <button class="btn-retry" onclick="showSuccess()">← Volver a decidir</button>
+</div>
+
+<script>
+  // ============================================================
+  // CAMBIA ESTA URL por la de tu foto real (330x330 px ideal)
+  // ============================================================
+  const PHOTO_URL = "https://lh3.googleusercontent.com/pw/AP1GczN-2t7n2nUM_RXmYwhgYcYLpiDYGH4TIsR59Gzyts4KZ7vYSXzfNGFXtiHI3OUZpwXNq2jo19suEI8bkOycHcTWNtmhBMZsQFxeV3XT8Fyj5vTG_nw=w330-h330-no";
+
+  let envelopeOpened = false;
+  let correctCount = 0;
+  const GRID = 3;
+  const PIECE_SIZE = 110;
+  const TOTAL = GRID * GRID;
+  let pieces = [];
+  let dragging = null;
+  let offsetX = 0, offsetY = 0;
+
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  function openEnvelope() {
+    if (envelopeOpened) return;
+    envelopeOpened = true;
+    document.getElementById('flap').classList.add('open');
+    document.getElementById('seal').classList.add('hide');
+    document.getElementById('envelope-btn').style.cursor = 'default';
+    setTimeout(() => { showScreen('puzzle-screen'); initPuzzle(); }, 900);
+  }
+
+  function initPuzzle() {
+    const container = document.getElementById('puzzle-container');
+    container.innerHTML = '';
+    let positions = [];
+    for (let r = 0; r < GRID; r++) for (let c = 0; c < GRID; c++) positions.push({col: c, row: r});
+    for (let i = positions.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [positions[i], positions[j]] = [positions[j], positions[i]];
+    }
+    pieces = [];
+    for (let i = 0; i < TOTAL; i++) {
+      const targetCol = i % GRID;
+      const targetRow = Math.floor(i / GRID);
+      const startPos = positions[i];
+      pieces.push({ id: i, targetCol, targetRow, currentCol: startPos.col, currentRow: startPos.row, placed: false });
+    }
+    correctCount = 0;
+    renderPieces();
+    updateProgress();
+  }
+
+  function renderPieces() {
+    const container = document.getElementById('puzzle-container');
+    container.innerHTML = '';
+    pieces.forEach(p => {
+      const el = document.createElement('div');
+      el.className = 'puzzle-piece' + (p.placed ? ' correct' : '');
+      el.dataset.id = p.id;
+      el.style.left = (p.currentCol * PIECE_SIZE) + 'px';
+      el.style.top = (p.currentRow * PIECE_SIZE) + 'px';
+      const img = document.createElement('img');
+      img.src = PHOTO_URL;
+      img.style.left = -(p.targetCol * PIECE_SIZE) + 'px';
+      img.style.top = -(p.targetRow * PIECE_SIZE) + 'px';
+      img.draggable = false;
+      el.appendChild(img);
+      if (!p.placed) {
+        el.addEventListener('mousedown', startDrag);
+        el.addEventListener('touchstart', startDragTouch, { passive: false });
+      }
+      container.appendChild(el);
+    });
+  }
+
+  function startDrag(e) {
+    e.preventDefault();
+    const el = e.currentTarget;
+    const id = parseInt(el.dataset.id);
+    const piece = pieces[id];
+    if (piece.placed) return;
+    dragging = { piece, el };
+    el.classList.add('dragging');
+    const rect = el.getBoundingClientRect();
+    offsetX = e.clientX - rect.left;
+    offsetY = e.clientY - rect.top;
+    el.style.zIndex = 100;
+    document.addEventListener('mousemove', onDrag);
+    document.addEventListener('mouseup', endDrag);
+  }
+
+  function startDragTouch(e) {
+    e.preventDefault();
+    const touch = e.touches[0];
+    const el = e.currentTarget;
+    const id = parseInt(el.dataset.id);
+    const piece = pieces[id];
+    if (piece.placed) return;
+    dragging = { piece, el };
+    el.classList.add('dragging');
+    const rect = el.getBoundingClientRect();
+    offsetX = touch.clientX - rect.left;
+    offsetY = touch.clientY - rect.top;
+    el.style.zIndex = 100;
+    document.addEventListener('touchmove', onDragTouch, { passive: false });
+    document.addEventListener('touchend', endDragTouch);
+  }
+
+  function onDrag(e) {
+    if (!dragging) return;
+    const container = document.getElementById('puzzle-container');
+    const rect = container.getBoundingClientRect();
+    dragging.el.style.left = (e.clientX - rect.left - offsetX) + 'px';
+    dragging.el.style.top = (e.clientY - rect.top - offsetY) + 'px';
+  }
+
+  function onDragTouch(e) {
+    if (!dragging) return;
+    e.preventDefault();
+    const touch = e.touches[0];
+    const container = document.getElementById('puzzle-container');
+    const rect = container.getBoundingClientRect();
+    dragging.el.style.left = (touch.clientX - rect.left - offsetX) + 'px';
+    dragging.el.style.top = (touch.clientY - rect.top - offsetY) + 'px';
+  }
+
+  function endDrag(e) {
+    if (!dragging) return;
+    const container = document.getElementById('puzzle-container');
+    const rect = container.getBoundingClientRect();
+    finishDrop(e.clientX - rect.left, e.clientY - rect.top);
+    document.removeEventListener('mousemove', onDrag);
+    document.removeEventListener('mouseup', endDrag);
+  }
+
+  function endDragTouch(e) {
+    if (!dragging) return;
+    const touch = e.changedTouches[0];
+    const container = document.getElementById('puzzle-container');
+    const rect = container.getBoundingClientRect();
+    finishDrop(touch.clientX - rect.left, touch.clientY - rect.top);
+    document.removeEventListener('touchmove', onDragTouch);
+    document.removeEventListener('touchend', endDragTouch);
+  }
+
+  function finishDrop(cx, cy) {
+    const { piece, el } = dragging;
+    el.classList.remove('dragging');
+    const col = Math.max(0, Math.min(GRID - 1, Math.round((cx - PIECE_SIZE / 2) / PIECE_SIZE)));
+    const row = Math.max(0, Math.min(GRID - 1, Math.round((cy - PIECE_SIZE / 2) / PIECE_SIZE)));
+    const occupant = pieces.find(p => p.id !== piece.id && p.currentCol === col && p.currentRow === row && !p.placed);
+    if (occupant) { occupant.currentCol = piece.currentCol; occupant.currentRow = piece.currentRow; }
+    piece.currentCol = col;
+    piece.currentRow = row;
+    correctCount = 0;
+    pieces.forEach(p => { p.placed = (p.currentCol === p.targetCol && p.currentRow === p.targetRow); if (p.placed) correctCount++; });
+    dragging = null;
+    renderPieces();
+    updateProgress();
+    if (correctCount === TOTAL) { setTimeout(() => { launchHearts(); setTimeout(() => showScreen('success-screen'), 700); }, 400); }
+  }
+
+  function updateProgress() {
+    document.getElementById('progress-text').textContent = correctCount + ' de ' + TOTAL + ' piezas colocadas';
+  }
+
+  function launchHearts() {
+    const c = document.getElementById('hearts-container');
+    for (let i = 0; i < 18; i++) {
+      setTimeout(() => {
+        const h = document.createElement('div');
+        h.className = 'heart-particle';
+        h.textContent = ['💜','🌸','✨','💫'][Math.floor(Math.random()*4)];
+        h.style.left = (10 + Math.random() * 80) + 'vw';
+        h.style.top = '80vh';
+        h.style.animationDelay = (Math.random() * 0.4) + 's';
+        h.style.fontSize = (16 + Math.random() * 20) + 'px';
+        c.appendChild(h);
+        setTimeout(() => h.remove(), 2500);
+      }, i * 80);
+    }
+  }
+
+  function showYes() { launchHearts(); setTimeout(() => showScreen('yes-screen'), 300); setTimeout(launchHearts, 800); }
+  function showMaybe() { showScreen('maybe-screen'); }
+  function showSuccess() { showScreen('success-screen'); }
+</script>
+</body>
+</html>
